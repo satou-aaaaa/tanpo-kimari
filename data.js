@@ -66,6 +66,15 @@
     const wrong = pickN(R, [...new Set(pool)].filter((x) => x !== ans), nOpt(lv) - 1);
     return shuffle(R, [ans, ...wrong]);
   }
+  // 数の選び肢：正解より小さい選び肢の数を同じ割合で決める（正解がいつも大きさの真ん中にならない。cands は [字, 大きさ, 必ず入れるなら true]）
+  function chooseBal(R, lv, ans, cands) {
+    const n = nOpt(lv) - 1, seen = new Set([ans[1]]), c = [];
+    for (const x of cands) if (!seen.has(x[1])) { seen.add(x[1]); c.push(x); }
+    const lo = c.filter((x) => x[1] < ans[1]), hi = c.filter((x) => x[1] > ans[1]), mlo = lo.filter((x) => x[2]), mhi = hi.filter((x) => x[2]);
+    const a = Math.max(mlo.length, n - hi.length), b = Math.min(n - mhi.length, lo.length), s = a + ri(R, 0, Math.max(0, b - a));
+    const take = (arr, must, k) => [...must, ...pickN(R, arr.filter((x) => !x[2]), k - must.length)];
+    return shuffle(R, [ans[0], ...take(lo, mlo, s).map((x) => x[0]), ...take(hi, mhi, n - s).map((x) => x[0])]);
+  }
   const pick = (R, a) => a[ri(R, 0, a.length - 1)];
   const KINDS = [];
   const K = (id, lv, grp, media, name, look, key, why, src, make) => KINDS.push({ id, lv, grp, media, name, look, key, why, src, make });
@@ -104,7 +113,7 @@
   K("junen", 0, "shichi", "shichi", "土地の質は、10年まで", "決めた期間が何年かを見ます。", "土地や建物を預けてお金を借りる約束（不動産質）は、10年より長くできません。長く決めても10年になります。",
     "不動産質権の存続期間は、十年を超えることができません。設定行為でこれより長い期間を定めたときであっても、その期間は、十年とします（民法 第360条第1項）。", ["m360"],
     (R, lv) => { const w = ri(R, 0, 3), y = pick(R, [12, 15, 20, 30]), x = ri(R, 0, 2), it = ["畑", "土地", "倉庫"][x], ans = "10年になる",
-        o = choose(R, lv, ans, [`決めたとおり${y}年`, "期間は無いことになる", "5年になる", "1年になる"]);
+        o = chooseBal(R, lv, [ans, 10], [[`決めたとおり${y}年`, y], ...[1, 2, 3, 5, 7, 15, 20, 30].map((v) => [`${v}年になる`, v])]);
       return { q: `${WHO[w]}は${it}を知り合いに渡し、お金を借りた。${it}を質にする期間は「${y}年」と決めた。期間は？`, opts: o, ans, v: `${x}.${y}.${w}:${o.join(".")}`, a: {} }; });
 
   // ---- ふつう ----
